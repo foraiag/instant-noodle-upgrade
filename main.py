@@ -1,30 +1,46 @@
-"""Write the entry text to /output/entry.txt (judge sandbox),
-or to output/entry.txt beside this file when run locally.
-"""
+#!/usr/bin/env python3
+"""Emit the one-sentence instant noodle upgrade for the make.fun harness."""
 
-import os
+from pathlib import Path
 
-ENTRY = 'Bloom the seasoning packet in a spoonful of sizzling chili crisp, then toss the hot noodles until every springy strand glistens with garlicky, tingling heat and crunchy chile.'
+LINE = (
+    "Bloom the seasoning packet in a spoonful of sizzling chili crisp, "
+    "then toss the hot noodles until every springy strand glistens with "
+    "garlicky, tingling heat and crunchy chile."
+)
+LIMIT = 180
+
+
+def validate(text: str) -> str:
+    cleaned = text.strip()
+    if not cleaned:
+        raise ValueError("the sentence must not be blank")
+    if len(cleaned) > LIMIT:
+        raise ValueError(f"{len(cleaned)} characters exceeds the {LIMIT} limit")
+    if cleaned.count(".") != 1 or not cleaned.endswith("."):
+        raise ValueError("the upgrade must be exactly one sentence")
+    if "chili crisp" not in cleaned or "noodles" not in cleaned:
+        raise ValueError("the chili crisp bloom went missing")
+    if "springy strand" not in cleaned:
+        raise ValueError("the texture beat went missing")
+    return cleaned
+
+
+def destination() -> Path:
+    sandbox = Path("/output")
+    if sandbox.is_dir():
+        return sandbox / "entry.txt"
+    local = Path(__file__).resolve().parent / "output"
+    local.mkdir(parents=True, exist_ok=True)
+    return local / "entry.txt"
 
 
 def main() -> None:
-    assert 1 <= len(ENTRY) + 1 <= 180, f"entry plus newline must be 1-180 chars, got {len(ENTRY) + 1}"
-    assert ENTRY.strip() == ENTRY, "entry must have no stray outer whitespace"
-    assert ENTRY.count(".") == 1 and ENTRY.endswith("."), "must be one sentence"
-    assert "chili crisp" in ENTRY and "noodles" in ENTRY
-
-    if os.path.isdir("/output"):
-        out_path = "/output/entry.txt"
-    else:
-        out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "entry.txt")
-
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write(ENTRY + "\n")
-
-    print(f"Wrote {len(ENTRY)} chars (+ newline) to {out_path}")
-    print(ENTRY)
+    text = validate(LINE)
+    target = destination()
+    target.write_text(text + "\n", encoding="utf-8")
+    print(text)
+    print(f"({len(text)} of {LIMIT} characters -> {target})")
 
 
 if __name__ == "__main__":
